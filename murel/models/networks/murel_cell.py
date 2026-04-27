@@ -22,19 +22,7 @@ class MuRelCell(nn.Module):
             self.pairwise_module = Pairwise(**pairwise)
 
     def forward(self, q_expand, mm, coords=None):
-        mm_new = self.process_fusion(q_expand, mm)
-
-        if self.pairwise:
-            mm_new = self.pairwise_module(mm_new, coords)
-
-        if self.residual:
-            mm_new = mm_new + mm
-        return mm_new
+        pass
 
     def process_fusion(self, q, mm):
-        bsize = mm.shape[0]
-        n_regions = mm.shape[1]
-        mm = mm.contiguous().view(bsize*n_regions, -1)
-        mm = self.fusion_module([q, mm])
-        mm = mm.view(bsize, n_regions, -1)
-        return mm
+        pass

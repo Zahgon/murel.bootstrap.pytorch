@@ -70,101 +70,19 @@ class MuRelNet(nn.Module):
         self.buffer = None
 
     def get_nparams_txt_enc(self):
-        params = [p.numel() for p in self.txt_enc.parameters() if p.requires_grad]
-        if self.self_q_att:
-            params += [p.numel() for p in self.q_att_linear0.parameters() if p.requires_grad]
-            params += [p.numel() for p in self.q_att_linear1.parameters() if p.requires_grad]
-        return sum(params)
+        pass
 
     def set_buffer(self):
-        self.buffer = {}
-        if self.shared:
-            self.cell.pairwise.set_buffer()
-        else:
-            for i in range(self.n_step):
-                self.cell[i].pairwise.set_buffer()
+        pass
 
     def set_pairs_ids(self, n_regions, bsize, device='cuda'):
-        if self.shared and self.cell.pairwise:
-            self.cell.pairwise_module.set_pairs_ids(n_regions, bsize, device=device)
-        else:
-            for i in self.n_step:
-                if self.cells[i].pairwise:
-                    self.cells[i].pairwise_module.set_pairs_ids(n_regions, bsize, device=device)
+        pass
 
     def forward(self, batch):
-        v = batch['visual']
-        q = batch['question']
-        l = batch['lengths'].data
-        c = batch['norm_coord']
-
-        q = self.process_question(q, l)
-
-        bsize = q.shape[0]
-        n_regions = v.shape[1]
-
-        q_expand = q[:,None,:].expand(bsize, n_regions, q.shape[1])
-        q_expand = q_expand.contiguous().view(bsize*n_regions, -1)
-
-        # cell
-        mm = v
-        for i in range(self.n_step):
-            cell = self.cell if self.shared else self.cells[i]
-            mm = cell(q_expand, mm, c)
-
-            if self.buffer is not None: # for visualization
-                self.buffer[i] = deepcopy(cell.pairwise.buffer)
-
-        if self.agg['type'] == 'max':
-            mm = torch.max(mm, 1)[0]
-        elif self.agg['type'] == 'mean':
-            mm = mm.mean(1)
-
-        if 'fusion' in self.classif:
-            logits = self.classif_module([q, mm])
-        elif 'mlp' in self.classif:
-            logits = self.classif_module(mm)
-
-        out = {'logits': logits}
-        return out
+        pass
 
     def process_question(self, q, l):
-        q_emb = self.txt_enc.embedding(q)
-        q, _ = self.txt_enc.rnn(q_emb)
-
-        if self.self_q_att:
-            q_att = self.q_att_linear0(q)
-            q_att = F.relu(q_att)
-            q_att = self.q_att_linear1(q_att)
-            q_att = mask_softmax(q_att, l)
-            #self.q_att_coeffs = q_att
-            if q_att.size(2) > 1:
-                q_atts = torch.unbind(q_att, dim=2)
-                q_outs = []
-                for q_att in q_atts:
-                    q_att = q_att.unsqueeze(2)
-                    q_att = q_att.expand_as(q)
-                    q_out = q_att*q
-                    q_out = q_out.sum(1)
-                    q_outs.append(q_out)
-                q = torch.cat(q_outs, dim=1)
-            else:
-                q_att = q_att.expand_as(q)
-                q = q_att * q
-                q = q.sum(1)
-        else:
-            # l contains the number of words for each question
-            # in case of multi-gpus it must be a Tensor
-            # thus we convert it into a list during the forward pass
-            l = list(l.data[:,0])
-            q = self.txt_enc._select_last(q, l)
-
-        return q
+        pass
 
     def process_answers(self, out):
-        batch_size = out['logits'].shape[0]
-        _, pred = out['logits'].data.max(1)
-        pred.squeeze_()
-        out['answers'] = [self.aid_to_ans[pred[i]] for i in range(batch_size)]
-        out['answer_ids'] = [pred[i] for i in range(batch_size)]
-        return out
+        pass
